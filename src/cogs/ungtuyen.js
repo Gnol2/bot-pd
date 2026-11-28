@@ -341,6 +341,14 @@ export default class UngTuyen extends Cog {
       components: [row(btn('close', 'Đóng ticket', ButtonStyle.Secondary, '🔒'))],
       allowedMentions: { users: [i.user.id], roles: reviewers.map((r) => r.id) },
     });
+    // Nhắc lại điều khoản cho người nộp đơn ngay trong ticket
+    await ch
+      .send({
+        content: `${i.user} 📌 **Bạn vui lòng lưu ý các điều khoản sau.**`,
+        embeds: [termsEmbed()],
+        allowedMentions: { users: [i.user.id] },
+      })
+      .catch((e) => console.error('[UngTuyen] LỖI gửi điều khoản vào ticket:', e.message));
     return ch;
   }
 
