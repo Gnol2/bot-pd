@@ -468,7 +468,7 @@ export default class CheckDam extends Cog {
     if (chunk.trim()) embeds.push(new EmbedBuilder().setTitle(embeds.length ? `${title} (tiếp)` : title).setColor(color).setDescription(chunk));
     embeds.at(-1)?.setFooter({ text: isAuto ? 'Tự cập nhật mỗi 5 phút' : 'GCPD Check đàm' });
 
-    return { content: '', embeds };
+    return { content: '', embeds, total };
   }
 
   async radioCmd(ctx) {
@@ -487,8 +487,9 @@ export default class CheckDam extends Cog {
     try {
       const channel = this.bot.channels.cache.get(ROOMS.CHECK_DAM);
       if (!channel) return;
-      const { content, embeds } = await this.buildRadioReport(channel.guild, true);
+      const { content, embeds, total } = await this.buildRadioReport(channel.guild, true);
 
+      // Xoá bảng cũ (kể cả khi không ai onduty, để không còn bảng cũ đã lỗi thời)
       for (const id of this.lastAutoRadioMsgIds) {
         try {
           const old = await channel.messages.fetch(id);
@@ -498,6 +499,7 @@ export default class CheckDam extends Cog {
         }
       }
       this.lastAutoRadioMsgIds = [];
+      if (!total) return; // Không ai onduty -> không gửi bảng
 
       const first = await channel.send({ content: content || undefined, embeds: embeds.slice(0, 10) });
       this.lastAutoRadioMsgIds.push(first.id);
