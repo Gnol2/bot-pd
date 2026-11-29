@@ -98,7 +98,7 @@ export default class LogIncident extends Cog {
           MDT: `#${incId}${tieuDe ? ` (${tieuDe})` : ''}`,
           'Ghi chú': 'Người sửa không phải tác giả MDT',
         },
-        { time: String(ts ?? '').replace(/'/g, ''), pingSo: true, pings: violator ? [violator] : [] },
+        { time: String(ts ?? '').replace(/'/g, ''), pingSo: true }, // chỉ tag Sở, không tag người sửa
       );
     } catch (e) {
       console.error('[Incident] LỖI gửi cảnh báo sửa MDT:', e.message);
