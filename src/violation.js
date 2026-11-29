@@ -4,7 +4,7 @@ import { fmt, nowVN, roleMention } from './utils.js';
 
 // ==========================================
 // CẢNH BÁO VI PHẠM DÙNG CHUNG
-// Mọi loại gửi vào 1 kênh (ROOMS.VI_PHAM), embed gọn: tiêu đề + các dòng "**Nhãn:** giá trị"
+// Mặc định gửi vào ROOMS.VI_PHAM (loại có `room` thì gửi kênh đó), embed gọn: tiêu đề + các dòng "**Nhãn:** giá trị"
 // + footer "<Hệ thống> • YYYY-MM-DD HH:mm:ss". Mỗi loại 1 màu để nhìn là phân biệt.
 // ==========================================
 export const VIOLATION_TYPES = {
@@ -14,7 +14,8 @@ export const VIOLATION_TYPES = {
   SUA_MDT: { title: 'Sửa MDT trái phép', color: 0xe74c3c, system: 'MDT System' }, // đỏ
   DAM_113_TRONG: { title: 'Đàm 113 không có người trực', color: 0x3498db, system: 'Radio System' }, // xanh dương
   DAM_113_QUA_TAI: { title: 'Đàm 113 quá số lượng quy định', color: 0x1abc9c, system: 'Radio System' }, // xanh ngọc
-  VI_PHAM_DAM: { title: 'Vi phạm đàm cuối ngày', color: 0xe91e63, system: 'Radio System' }, // hồng
+  // room: gửi vào kênh riêng thay vì VI_PHAM
+  VI_PHAM_DAM: { title: 'Vi phạm đàm cuối ngày', color: 0xe91e63, system: 'Radio System', room: ROOMS.CHECK_DAM }, // hồng, kênh giám sát đàm
 };
 
 /**
@@ -30,8 +31,9 @@ export const VIOLATION_TYPES = {
  */
 export async function sendViolation(bot, type, lines, { time, pingSo = false, pings = [], title } = {}) {
   const t = VIOLATION_TYPES[type];
-  const ch = bot.channels.cache.get(ROOMS.VI_PHAM);
-  if (!t || !ch) return console.error(`[ViPham] LỖI: không gửi được cảnh báo ${type} (kênh VI_PHAM ${ROOMS.VI_PHAM})`);
+  const roomId = t?.room || ROOMS.VI_PHAM;
+  const ch = bot.channels.cache.get(roomId);
+  if (!t || !ch) return console.error(`[ViPham] LỖI: không gửi được cảnh báo ${type} (kênh ${roomId})`);
 
   const desc =
     typeof lines === 'string'

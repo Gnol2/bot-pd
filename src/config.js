@@ -43,9 +43,9 @@ export const ROOMS = {
   AI: '1572130947216838756', // Kênh trợ lý luật: /ai hoặc @tag bot (module ai)
   THEO_DOI: '1576104663898521793', // Theo dõi đặc biệt: momo trong danh sách nhận dispatch hàng trắng máy bay/trực thăng -> tag các PD được giao theo dõi (module theodoi)
 
-  // Mọi cảnh báo vi phạm gửi chung vào VI_PHAM, mỗi loại 1 màu (xem src/violation.js):
-  // momo lạ OnDuty, người ngoài dùng còng, còng khi OFF DUTY, sửa MDT trái phép,
-  // đàm 113 trống / quá tải, vi phạm đàm cuối ngày
+  // Cảnh báo vi phạm gửi chung vào VI_PHAM, mỗi loại 1 màu (xem src/violation.js):
+  // momo lạ OnDuty, người ngoài dùng còng, còng khi OFF DUTY, sửa MDT trái phép, đàm 113 trống / quá tải.
+  // Riêng vi phạm đàm cuối ngày gửi vào CHECK_DAM (kênh giám sát đàm)
 };
 
 // Cấp được gọi điều đàm khi đàm 113 trống / quá tải (check_dam), xếp từ CAO xuống THẤP.
