@@ -12,9 +12,9 @@ export const VIOLATION_TYPES = {
   CONG_NGOAI: { title: 'Người ngoài dùng còng tay', color: 0x9b59b6, system: 'Handcuff System' }, // tím
   CONG_OFFDUTY: { title: 'Còng tay khi OFF DUTY', color: 0xf1c40f, system: 'Handcuff System' }, // vàng
   SUA_MDT: { title: 'Sửa MDT trái phép', color: 0xe74c3c, system: 'MDT System' }, // đỏ
-  DAM_113_TRONG: { title: 'Đàm 113 không có người trực', color: 0x3498db, system: 'Radio System' }, // xanh dương
-  DAM_113_QUA_TAI: { title: 'Đàm 113 quá số lượng quy định', color: 0x1abc9c, system: 'Radio System' }, // xanh ngọc
-  // room: gửi vào kênh riêng thay vì VI_PHAM
+  // room: gửi vào kênh riêng thay vì VI_PHAM (các cảnh báo đàm -> kênh giám sát đàm CHECK_DAM)
+  DAM_113_TRONG: { title: 'Đàm 113 không có người trực', color: 0x3498db, system: 'Radio System', room: ROOMS.CHECK_DAM }, // xanh dương
+  DAM_113_QUA_TAI: { title: 'Đàm 113 quá số lượng quy định', color: 0x1abc9c, system: 'Radio System', room: ROOMS.CHECK_DAM }, // xanh ngọc
   VI_PHAM_DAM: { title: 'Vi phạm đàm cuối ngày', color: 0xe91e63, system: 'Radio System', room: ROOMS.CHECK_DAM }, // hồng, kênh giám sát đàm
 };
 

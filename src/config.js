@@ -41,12 +41,13 @@ export const ROOMS = {
   DIEM_DANH: '1459604562947346736', // Log chấm công: mỗi lần ghi giờ OFF DUTY vào sheet Lương. Để trống '' = tắt
   DANG_KY_CA: '1575566198559613077', // Kênh dùng lệnh đăng ký ca trực (/dangky, /huyca, /lichtruc...). Để trống '' = dùng ở mọi kênh
   AI: '1572130947216838756', // Kênh trợ lý luật: /ai hoặc @tag bot (module ai)
+  NHAC_VIEC: '1576767631283847228', // To-do list có Priority: bảng việc + nút bấm (module todo, /todopanel để đặt bảng)
   CHAT_CHUNG: '1373959467950932068', // Dispatch có "all unit" -> tag tất cả PD đang onduty vào đây (module all_unit)
   THEO_DOI: '1576104663898521793', // Theo dõi đặc biệt: momo trong danh sách nhận dispatch hàng trắng máy bay/trực thăng -> tag các PD được giao theo dõi (module theodoi)
 
   // Cảnh báo vi phạm gửi chung vào VI_PHAM, mỗi loại 1 màu (xem src/violation.js):
-  // momo lạ OnDuty, người ngoài dùng còng, còng khi OFF DUTY, sửa MDT trái phép, đàm 113 trống / quá tải.
-  // Riêng vi phạm đàm cuối ngày gửi vào CHECK_DAM (kênh giám sát đàm)
+  // momo lạ OnDuty, người ngoài dùng còng, còng khi OFF DUTY, sửa MDT trái phép.
+  // Riêng cảnh báo đàm (113 trống / quá tải, vi phạm đàm cuối ngày) gửi vào CHECK_DAM (kênh giám sát đàm)
 };
 
 // Cấp được gọi điều đàm khi đàm 113 trống / quá tải (check_dam), xếp từ CAO xuống THẤP.
@@ -94,6 +95,7 @@ export const COGS = [
   'dispatch_gcpd',
   'theodoi', // Báo khi momo bị theo dõi nhận dispatch hàng trắng máy bay/trực thăng
   'all_unit', // Dispatch "all unit" -> tag tất cả PD onduty ở kênh chat chung
+  'todo', // To-do list có Priority ở kênh Nhắc việc
   'log_nhansu',
   'dangky_ca',
   'cham_cong',

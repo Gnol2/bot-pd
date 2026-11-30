@@ -78,6 +78,10 @@ export const SLASH_META = {
   themnguoitheodoi: { desc: 'Thêm PD được tag khi đối tượng theo dõi làm dispatch', args: '<callsign> [callsign ...] — vd: 609 234', required: true },
   bonguoitheodoi: { desc: 'Bỏ PD khỏi danh sách được tag theo dõi', args: '<callsign>', required: true },
 
+  // todo (kênh Nhắc việc)
+  todopanel: { desc: 'Đặt bảng việc cần làm vào kênh Nhắc việc (PD bot admin)', args: null },
+  todo: { desc: 'Thêm nhanh việc cần làm', args: '[cao|tb|thap] <nội dung> [@tag] — vd: cao Họp Sở 21h @609', required: true },
+
   // ungtuyen
   ungtuyenpanel: { desc: 'Đặt bảng nút "Nộp đơn" ứng tuyển PD vào kênh này (PD bot admin)', args: null },
   nhanday: { desc: 'Nhận dạy học viên (gõ trong kênh đơn ứng tuyển)', args: null, ephemeral: true }, // trả lời chỉ người gõ thấy
@@ -99,6 +103,7 @@ export const COG_LABELS = {
   dispatch: '📡 Dispatch',
   ungtuyen: '📝 Ứng tuyển PD',
   theodoi: '👁️ Theo dõi đặc biệt',
+  todo: '📋 Việc cần làm',
   ai: '🤖 Trợ lý luật AI',
   log_handcuff: '🔗 Còng tay',
   hoadon: '🧾 Quét bù dữ liệu',

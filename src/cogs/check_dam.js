@@ -638,7 +638,7 @@ export default class CheckDam extends Cog {
     return mentions.length ? { mentions } : null;
   }
 
-  // Gửi cảnh báo đàm 113 (embed màu theo loại) vào VI_PHAM, tag các cấp điều đàm đang onduty.
+  // Gửi cảnh báo đàm 113 (embed màu theo loại) vào kênh giám sát đàm, tag các cấp điều đàm đang onduty.
   // Không có cấp điều đàm nào onduty -> tag TẤT CẢ PD đang onduty.
   // tempMs: tự xoá sau N ms (để không dồn tin khi báo lặp lại)
   async sendDieuDam(type, reason, onduty, tempMs) {
@@ -657,8 +657,8 @@ export default class CheckDam extends Cog {
 
   async eyeOf113() {
     try {
-      // Cả 2 cảnh báo (trống / quá tải) gửi vào kênh VI_PHAM, ping các cấp điều đàm đang onduty
-      const channel = this.bot.channels.cache.get(ROOMS.VI_PHAM);
+      // Cả 2 cảnh báo (trống / quá tải) gửi vào kênh giám sát đàm CHECK_DAM, ping các cấp điều đàm đang onduty
+      const channel = this.bot.channels.cache.get(ROOMS.CHECK_DAM);
       if (!channel) return;
 
       const allRows = await this.fetchSheetData();
