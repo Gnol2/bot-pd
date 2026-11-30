@@ -17,7 +17,8 @@ import { S, fmt, nowVN, Mutex } from '../utils.js';
 // ==========================================
 // TO-DO LIST (kênh ROOMS.NHAC_VIEC)
 // Bảng điều khiển cố định (/todopanel) với các nút:
-//   ➕ Thêm việc (form: nội dung + Priority) · 📋 Xem danh sách · ✅ Hoàn thành · ✏️ Đổi Priority · 🗑️ Xoá
+//   ➕ Thêm việc (form: nội dung + Priority) · 📋 Xem danh sách · 📜 Đã hoàn thành (ai, lúc nào)
+//   ✅ Hoàn thành · ✏️ Đổi Priority · 🗑️ Xoá
 // Danh sách xếp theo Priority 🔴 Cao → 🟡 Trung bình → 🟢 Thấp (bấm nút: chỉ người bấm thấy).
 // Lệnh: /todopanel (đặt bảng) · /todo [cao|tb|thap] <nội dung> (thêm nhanh) · /todolist (xem danh sách, công khai)
 // Quyền: không giới hạn, ai xem được kênh cũng dùng được mọi lệnh / nút
@@ -52,7 +53,13 @@ function parsePrio(raw) {
 const ID = 'td'; // tiền tố customId
 const BOARD_TITLE = '📋 TO-DO LIST GCPD'; // bảng điều khiển (nút bấm)
 const LIST_TITLE = '📋 VIỆC CẦN LÀM'; // danh sách việc (và tiêu đề bảng cũ để /todopanel dọn)
+const DONE_TITLE = '📜 VIỆC ĐÃ HOÀN THÀNH';
 const nowText = () => fmt(nowVN(), 'DD/MM/YYYY HH:mm:ss');
+// "30/11/2026 08:27:13" -> số để sắp xếp (không cần đúng múi giờ)
+const parseVN = (s) => {
+  const m = /(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/.exec(S(s));
+  return m ? Date.UTC(+m[3], +m[2] - 1, +m[1], +m[4], +m[5], +(m[6] ?? 0)) : null;
+};
 
 const btn = (id, label, style, emoji) => {
   const b = new ButtonBuilder().setCustomId(`${ID}:${id}`).setLabel(label).setStyle(style);
@@ -70,7 +77,7 @@ export default class Todo extends Cog {
     this.commands = {
       todopanel: (ctx) => this.postPanel(ctx),
       todo: (ctx, ...a) => this.quickAdd(ctx, a.join(' ')),
-      todolist: (ctx) => this.listCmd(ctx),
+      todolist: (ctx, arg) => this.listCmd(ctx, arg),
     };
     this.onInteraction = (i) =>
       this.handle(i).catch(async (e) => {
@@ -113,7 +120,10 @@ export default class Todo extends Cog {
       .map((r, i) => {
         if (!i) return null;
         const get = (c) => S(r[c]).replace(/^'/, '');
-        return { row: i + 1, id: Number(get(C.ID)), text: get(C.TEXT), prio: prioOfName(get(C.PRIO)), status: get(C.STATUS), byId: get(C.BY_ID) };
+        return {
+          row: i + 1, id: Number(get(C.ID)), text: get(C.TEXT), prio: prioOfName(get(C.PRIO)), status: get(C.STATUS), byId: get(C.BY_ID),
+          by: get(C.BY), at: get(C.AT), doneBy: get(C.DONE_BY), doneAt: get(C.DONE_AT),
+        };
       })
       .filter((t) => t && t.id);
     const open = all.filter((t) => t.status === OPEN).sort((a, b) => a.prio - b.prio || a.id - b.id);
@@ -154,6 +164,26 @@ export default class Todo extends Cog {
     return embed;
   }
 
+  // Việc đã hoàn thành gần nhất (mới nhất trước): ai hoàn thành, lúc nào
+  async doneEmbed(limit = 25) {
+    const { all } = await this.tasks();
+    const done = all.filter((t) => t.status === DONE).sort((a, b) => (parseVN(b.doneAt) ?? 0) - (parseVN(a.doneAt) ?? 0) || b.id - a.id);
+    const embed = new EmbedBuilder()
+      .setTitle(DONE_TITLE)
+      .setColor(0x2ecc71)
+      .setFooter({ text: `${done.length} việc đã hoàn thành${done.length > limit ? ` · hiện ${limit} việc gần nhất` : ''}` });
+    if (!done.length) return embed.setDescription('Chưa có việc nào hoàn thành.');
+    let desc = '';
+    for (const t of done.slice(0, limit)) {
+      const line =
+        `${PRIOS[t.prio].icon} **#${t.id}** ${clip(t.text, 120)}\n` +
+        `　✅ \`${t.doneAt.slice(0, 16) || '?'}\` bởi **${t.doneBy || '?'}**${t.at ? ` · tạo \`${t.at.slice(0, 16)}\`` : ''}\n`;
+      if (desc.length + line.length > 4000) break;
+      desc += line;
+    }
+    return embed.setDescription(desc);
+  }
+
   panelPayload() {
     const embed = new EmbedBuilder()
       .setTitle(BOARD_TITLE)
@@ -162,15 +192,20 @@ export default class Todo extends Cog {
         [
           '**➕ Thêm việc** — nhập nội dung và Priority',
           '**📋 Xem danh sách** — tất cả việc đang làm (xếp theo Priority)',
+          '**📜 Đã hoàn thành** — việc đã xong, ai làm, lúc nào',
           '**✅ Hoàn thành** · **✏️ Đổi Priority** · **🗑️ Xoá** — chọn việc trong danh sách',
           '',
           `Priority: ${[1, 2, 3].map((p) => `${PRIOS[p].icon} ${PRIOS[p].name}`).join(' · ')}`,
-          'Lệnh: `/todo [cao|tb|thap] <nội dung>` thêm nhanh · `/todolist` xem danh sách',
+          'Lệnh: `/todo [cao|tb|thap] <nội dung>` thêm nhanh · `/todolist` xem danh sách · `/todolist xong` việc đã hoàn thành',
         ].join('\n'),
       )
       .setFooter({ text: 'Danh sách hiện khi bấm nút, chỉ người bấm thấy' });
     const components = [
-      row(btn('add', 'Thêm việc', ButtonStyle.Success, '➕'), btn('list', 'Xem danh sách', ButtonStyle.Primary, '📋')),
+      row(
+        btn('add', 'Thêm việc', ButtonStyle.Success, '➕'),
+        btn('list', 'Xem danh sách', ButtonStyle.Primary, '📋'),
+        btn('history', 'Đã hoàn thành', ButtonStyle.Secondary, '📜'),
+      ),
       row(
         btn('done', 'Hoàn thành', ButtonStyle.Success, '✅'),
         btn('prio', 'Đổi Priority', ButtonStyle.Secondary, '✏️'),
@@ -191,10 +226,11 @@ export default class Todo extends Cog {
     return ctx.reply('✅ Đã đặt bảng To-do list.');
   }
 
-  // /todolist: hiện danh sách công khai trong kênh
-  async listCmd(ctx) {
+  // /todolist [xong]: hiện danh sách (hoặc việc đã hoàn thành) công khai trong kênh
+  async listCmd(ctx, arg) {
     if (!this.inChannel(ctx)) return ctx.reply(`⚠️ Lệnh này chỉ dùng trong <#${ROOMS.NHAC_VIEC}>.`);
-    return ctx.reply({ embeds: [await this.listEmbed()], allowedMentions: { parse: [] } });
+    const done = /^(xong|da ?xong|đã ?xong|hoan ?thanh|hoàn ?thành|done)$/i.test(S(arg));
+    return ctx.reply({ embeds: [done ? await this.doneEmbed() : await this.listEmbed()], allowedMentions: { parse: [] } });
   }
 
   // ==========================================
@@ -325,9 +361,10 @@ export default class Todo extends Cog {
     if (i.isStringSelectMenu() && action === 'pick') return this.onPick(i, a);
     if (!i.isButton()) return;
     if (action === 'add') return i.showModal(this.addModal());
-    if (action === 'list') {
+    if (action === 'list' || action === 'history') {
       await i.deferReply({ flags: MessageFlags.Ephemeral });
-      return i.editReply({ embeds: [await this.listEmbed()], allowedMentions: { parse: [] } });
+      const embed = action === 'list' ? await this.listEmbed() : await this.doneEmbed();
+      return i.editReply({ embeds: [embed], allowedMentions: { parse: [] } });
     }
     if (['done', 'prio', 'del'].includes(action)) return this.pickTask(i, action);
     if (action === 'setp') return this.setPrio(i, Number(a), Number(b));

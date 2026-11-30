@@ -80,7 +80,7 @@ export const SLASH_META = {
 
   // todo (kênh Nhắc việc)
   todopanel: { desc: 'Đặt bảng việc cần làm vào kênh Nhắc việc', args: null, ephemeral: true },
-  todolist: { desc: 'Xem danh sách việc cần làm', args: null },
+  todolist: { desc: 'Xem danh sách việc cần làm / việc đã hoàn thành', args: '[xong] — bỏ trống = việc đang làm, "xong" = việc đã hoàn thành' },
   todo: { desc: 'Thêm nhanh việc cần làm', args: '[cao|tb|thap] <nội dung> — vd: cao Họp Sở tối nay', required: true, ephemeral: true },
 
   // ungtuyen
