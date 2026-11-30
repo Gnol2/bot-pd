@@ -41,7 +41,7 @@ export const ROOMS = {
   DIEM_DANH: '1459604562947346736', // Log chấm công: mỗi lần ghi giờ OFF DUTY vào sheet Lương. Để trống '' = tắt
   DANG_KY_CA: '1575566198559613077', // Kênh dùng lệnh đăng ký ca trực (/dangky, /huyca, /lichtruc...). Để trống '' = dùng ở mọi kênh
   AI: '1572130947216838756', // Kênh trợ lý luật: /ai hoặc @tag bot (module ai)
-  NHAC_VIEC: '1576770907484197056', // To-do list có Priority: bảng việc + nút bấm (module todo, /todopanel để đặt bảng)
+  NHAC_VIEC: '1576770907484197056', // To-do list có Priority: bảng nút bấm + xem danh sách (module todo, /todopanel để đặt bảng)
   CHAT_CHUNG: '1373959467950932068', // Dispatch có "all unit" -> tag tất cả PD đang onduty vào đây (module all_unit)
   THEO_DOI: '1576104663898521793', // Theo dõi đặc biệt: momo trong danh sách nhận dispatch hàng trắng máy bay/trực thăng -> tag các PD được giao theo dõi (module theodoi)
 

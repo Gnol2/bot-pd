@@ -79,8 +79,9 @@ export const SLASH_META = {
   bonguoitheodoi: { desc: 'Bỏ PD khỏi danh sách được tag theo dõi', args: '<callsign>', required: true },
 
   // todo (kênh Nhắc việc)
-  todopanel: { desc: 'Đặt bảng việc cần làm vào kênh Nhắc việc (PD bot admin)', args: null },
-  todo: { desc: 'Thêm nhanh việc cần làm', args: '[cao|tb|thap] <nội dung> [@tag] — vd: cao Họp Sở 21h @609', required: true },
+  todopanel: { desc: 'Đặt bảng việc cần làm vào kênh Nhắc việc', args: null, ephemeral: true },
+  todolist: { desc: 'Xem danh sách việc cần làm', args: null },
+  todo: { desc: 'Thêm nhanh việc cần làm', args: '[cao|tb|thap] <nội dung> — vd: cao Họp Sở tối nay', required: true, ephemeral: true },
 
   // ungtuyen
   ungtuyenpanel: { desc: 'Đặt bảng nút "Nộp đơn" ứng tuyển PD vào kênh này (PD bot admin)', args: null },
