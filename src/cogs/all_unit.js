@@ -70,9 +70,13 @@ export default class AllUnit extends Cog {
       } else cur += `${cur.endsWith('\n') ? '' : ' '}${m}`;
     }
     chunks.push(cur);
-    for (const c of chunks) {
-      await ch.send({ content: c, allowedMentions: { parse: ['users'] } }).catch((e) => console.error('[AllUnit] LỖI gửi tag:', e.message));
+    try {
+      for (const c of chunks) await ch.send({ content: c, allowedMentions: { parse: ['users'] } });
+      console.log(`[AllUnit] "${title}" -> tag ${mentions.length} PD onduty`);
+    } catch (e) {
+      // Gửi lỗi (thường do thiếu quyền kênh) -> không tính cooldown để lần all unit sau thử lại ngay
+      this.lastAlert = 0;
+      console.error(`[AllUnit] LỖI gửi tag vào kênh ${ROOMS.CHAT_CHUNG}: ${e.message}` + (/Missing (Access|Permissions)/.test(e.message) ? ' -> cấp cho bot quyền Xem kênh + Gửi tin nhắn ở kênh chat chung' : ''));
     }
-    console.log(`[AllUnit] "${title}" -> tag ${mentions.length} PD onduty`);
   }
 }

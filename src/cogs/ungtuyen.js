@@ -26,6 +26,7 @@ import {
 //    -> báo Sở ở kênh BANGIAO (nhắc mỗi 30 phút) -> Sở /nhanbangiao -> đóng ticket. /dsbangiao xem danh sách.
 // Quyền đóng: chưa ai nhận dạy / đã bàn giao = FTO/Sở/admin · đang dạy = chỉ admin
 // Đóng = hỏi xác nhận -> khoá chat (giữ kênh) -> nút "Xoá ticket" chỉ PD bot admin bấm được
+// Mở lại = nút "Mở lại ticket" trên tin đã đóng hoặc /moticket trong kênh (FTO / Sở / PD bot admin)
 // ==========================================
 
 // Cột tab Nhan-Day. Cột mới luôn thêm vào CUỐI để dữ liệu cũ không lệch.
@@ -139,6 +140,7 @@ export default class UngTuyen extends Cog {
       bangiao: (ctx, momo, code) => this.banGiao(ctx, momo, code),
       nhanbangiao: (ctx, momo) => this.nhanBanGiao(ctx, momo),
       dsbangiao: (ctx) => this.dsBanGiao(ctx),
+      moticket: (ctx) => this.reopenCmd(ctx),
     };
     // Bàn giao chưa ai nhận -> nhắc Sở trong kênh BANGIAO mỗi REMIND_MIN phút (kiểm tra mỗi 5 phút)
     this.loop('bangiao_remind', 5 * 60_000, () => this.remindPending(), { before: () => this.sleep(60_000) });
@@ -202,6 +204,7 @@ export default class UngTuyen extends Cog {
       if (action === 'closeyes') return this.confirmClose(i);
       if (action === 'closeno') return i.update({ content: '↩️ Đã huỷ, ticket vẫn mở.', components: [] });
       if (action === 'delete') return this.deleteTicket(i);
+      if (action === 'reopen') return this.reopen(i);
       // Nút Duyệt/Từ chối trên các ticket tạo trước khi bỏ tính năng này
       if (action === 'approve' || action === 'reject') {
         return i.reply(eph('ℹ️ Nút này không còn dùng. Trao đổi kết quả trực tiếp trong kênh, xong thì bấm **Đóng ticket**.'));
@@ -755,9 +758,68 @@ export default class UngTuyen extends Cog {
     await i.editReply({ content: '✅ Đã đóng ticket.', components: [] });
     const embed = new EmbedBuilder()
       .setColor(COLORS.red)
-      .setDescription(`🔒 **Ticket đã đóng** bởi ${i.member}\nThời gian: **${fmt(nowVN(), 'HH:mm DD/MM/YYYY')}**\nKênh đã khoá chat. PD bot admin bấm **Xoá ticket** để xoá kênh.`);
-    await i.channel.send({ embeds: [embed], components: [row(btn('delete', 'Xoá ticket', ButtonStyle.Danger, '🗑️'))] });
+      .setDescription(
+        `🔒 **Ticket đã đóng** bởi ${i.member}\nThời gian: **${fmt(nowVN(), 'HH:mm DD/MM/YYYY')}**\n` +
+          'Kênh đã khoá chat. Bấm **Mở lại ticket** để mở chat lại (FTO / Sở / PD bot admin), PD bot admin bấm **Xoá ticket** để xoá kênh.',
+      );
+    await i.channel.send({ embeds: [embed], components: [this.closedRow()] });
     console.log(`[UngTuyen] ${i.member.displayName} đóng (khoá) đơn của ${t.userId} (#${i.channel.name})`);
+  }
+
+  closedRow() {
+    return row(btn('reopen', 'Mở lại ticket', ButtonStyle.Success, '🔓'), btn('delete', 'Xoá ticket', ButtonStyle.Danger, '🗑️'));
+  }
+
+  // ==========================================
+  // MỞ LẠI TICKET (nút "Mở lại ticket" hoặc /moticket trong kênh đã đóng): FTO / Sở / PD bot admin
+  // Trả quyền nhắn tin cho những ai đang xem được kênh, topic về lại "ut:<userId>"
+  // ==========================================
+  async reopenChannel(channel, member) {
+    const userId = CLOSED_RE.exec(channel?.topic ?? '')?.[1];
+    if (!userId) return { ok: false, msg: this.ticketInfo(channel) ? 'ℹ️ Ticket này đang mở, không cần mở lại.' : '⚠️ Kênh này không phải ticket ứng tuyển đã đóng.' };
+    if (!isBotAdmin(member) && !this.isSo(member) && !this.isFto(member)) {
+      return { ok: false, msg: `❌ Chỉ ${[...UNG_TUYEN.FTO_ROLES, ...UNG_TUYEN.SO_ROLES].join(', ')} hoặc PD bot admin mới mở lại được.` };
+    }
+    const other = this.findTicket(channel.guild, userId);
+    if (other && other.id !== channel.id) return { ok: false, msg: `⚠️ Ứng viên này đang có đơn khác đang mở: ${other}. Đóng đơn đó trước rồi mới mở lại đơn này.` };
+
+    const overwrites = channel.permissionOverwrites.cache.map((ow) => {
+      if (ow.id === this.bot.user.id) return { id: ow.id, type: ow.type, allow: ow.allow.bitfield, deny: ow.deny.bitfield };
+      const allow = new PermissionsBitField(ow.allow);
+      // Ai xem được kênh (ứng viên + role tuyển dụng) -> được nhắn + gửi file lại như lúc tạo ticket
+      if (allow.has(PermissionFlagsBits.ViewChannel)) allow.add(PermissionFlagsBits.SendMessages, PermissionFlagsBits.AttachFiles);
+      return { id: ow.id, type: ow.type, allow: allow.bitfield, deny: new PermissionsBitField(ow.deny).remove(LOCK_PERMS).bitfield };
+    });
+    try {
+      await channel.edit({ permissionOverwrites: overwrites, topic: `Đơn ứng tuyển PD · ut:${userId}`, reason: `Mở lại đơn ứng tuyển (${member.displayName})` });
+    } catch (e) {
+      console.error('[UngTuyen] LỖI mở lại kênh:', e.message);
+      const hint = e.code === 50013 ? ' (bot thiếu quyền **Quản lý kênh / Quản lý quyền**)' : '';
+      return { ok: false, msg: `❌ Không mở lại được kênh${hint}.` };
+    }
+    const embed = new EmbedBuilder()
+      .setColor(COLORS.green)
+      .setDescription(`🔓 **Ticket đã mở lại** bởi ${member}\nThời gian: **${fmt(nowVN(), 'HH:mm DD/MM/YYYY')}**\nMọi người có thể nhắn tin trong kênh này như trước.`);
+    await channel
+      .send({ content: `<@${userId}>`, embeds: [embed], components: [row(btn('close', 'Đóng ticket', ButtonStyle.Secondary, '🔒'))], allowedMentions: { users: [userId] } })
+      .catch((e) => console.error('[UngTuyen] LỖI gửi thông báo mở lại:', e.message));
+    console.log(`[UngTuyen] ${member.displayName} mở lại đơn của ${userId} (#${channel.name})`);
+    return { ok: true };
+  }
+
+  // Bấm "Mở lại ticket" trên tin đóng ticket
+  async reopen(i) {
+    await i.deferReply({ flags: MessageFlags.Ephemeral });
+    const r = await this.reopenChannel(i.channel, i.member);
+    if (!r.ok) return i.editReply(r.msg);
+    await i.message.edit({ components: [] }).catch(() => {}); // gỡ nút trên tin "đã đóng" cũ
+    return i.editReply('✅ Đã mở lại ticket.');
+  }
+
+  // /moticket: mở lại ticket đã đóng (gõ trong kênh ticket, dùng cho ticket đóng trước khi có nút Mở lại)
+  async reopenCmd(ctx) {
+    const r = await this.reopenChannel(ctx.channel, ctx.author);
+    return ctx.reply(r.ok ? '✅ Đã mở lại ticket.' : r.msg);
   }
 
   // Bấm "Xoá ticket" -> chỉ PD bot admin -> xoá kênh

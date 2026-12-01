@@ -88,6 +88,7 @@ export const SLASH_META = {
   nhanday: { desc: 'Nhận dạy học viên (gõ trong kênh đơn ứng tuyển)', args: null, ephemeral: true }, // trả lời chỉ người gõ thấy
   bangiao: { desc: 'Dạy xong, bàn giao CSV mới cho Sở (chỉ dùng trong kênh BANGIAO)', args: '[momo] [mã đơn] — bỏ trống = momo đã lưu lúc /nhanday' },
   nhanbangiao: { desc: 'Sở nhận bàn giao CSV mới (chỉ dùng trong kênh BANGIAO)', args: '[momo] — bỏ trống nếu chỉ có 1 bàn giao đang chờ' },
+  moticket: { desc: 'Mở lại ticket ứng tuyển đã đóng (gõ trong kênh ticket)', args: null, ephemeral: true },
   dsbangiao: { desc: 'Danh sách đang dạy / chờ Sở nhận / đã nhận bàn giao', args: null },
 };
 
