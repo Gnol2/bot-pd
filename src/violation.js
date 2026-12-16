@@ -16,6 +16,9 @@ export const VIOLATION_TYPES = {
   DAM_113_TRONG: { title: 'Đàm 113 không có người trực', color: 0x3498db, system: 'Radio System', room: ROOMS.CHECK_DAM }, // xanh dương
   DAM_113_QUA_TAI: { title: 'Đàm 113 quá số lượng quy định', color: 0x1abc9c, system: 'Radio System', room: ROOMS.CHECK_DAM }, // xanh ngọc
   VI_PHAM_DAM: { title: 'Vi phạm đàm cuối ngày', color: 0xe91e63, system: 'Radio System', room: ROOMS.CHECK_DAM }, // hồng, kênh giám sát đàm
+  GIAY_TO_HOP_LE: { title: 'Giấy tờ hợp lệ', color: 0x2ecc71, system: 'Giấy Tờ System', room: ROOMS.BAO_CAO_GIAY_TO }, // xanh lá
+  GIAY_TO_THIEU_HD: { title: 'Giấy tờ chưa ghi hóa đơn', color: 0xe74c3c, system: 'Giấy Tờ System', room: ROOMS.BAO_CAO_GIAY_TO }, // đỏ
+  THIEU_DO_BAN: { title: 'Quên báo cáo thu đồ bẩn', color: 0xe67e22, system: 'MDT System', room: ROOMS.BAO_CAO_DO_BAN }, // cam
 };
 
 /**

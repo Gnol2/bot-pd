@@ -10,7 +10,7 @@ const MAX_EDIT_SECONDS = 6 * 3600; // Tác giả được sửa MDT trong 6 gi�
 const EXEMPT_CS = '281'; // S-PGĐ Chú Thanh
 const EXEMPT_MOMO = '3466';
 
-const SQ_RE = /Sĩ quan liên quan:\s*\n?([\s\S]*?)(?:\n\s*(?:Dân thường liên quan|Lệnh truy nã|Đã nhận|---)|$)/gi;
+export const SQ_RE =/Sĩ quan liên quan:\s*\n?([\s\S]*?)(?:\n\s*(?:Dân thường liên quan|Lệnh truy nã|Đã nhận|---)|$)/gi;
 const CB_RE = /Cáo buộc:\s*\n?([\s\S]*?)(?:\n\s*(?:Incident ID|Vũ khí|Tội phạm|Phạt tiền|Bản án|Người chơi|Server ID|@|---)|$)/gi;
 
 const stripQuote = (v) => S(String(v).replace(/'/g, ''));

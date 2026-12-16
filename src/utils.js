@@ -154,6 +154,29 @@ export function csToMemberMap(guild) {
   return map;
 }
 
+// Đọc GCPD HOME, trả về hàm momo -> thành viên Discord (null nếu không tìm thấy).
+// Có callsign: khớp đúng callsign. Học viên chưa có callsign: tên Discord có "HV" + tên.
+// Lỗi đọc sheet thì vẫn trả về hàm (luôn null) để cảnh báo vẫn được gửi, chỉ là không tag.
+export async function loadMomoResolver(bot, channelId) {
+  const guild = bot.channels.cache.get(channelId)?.guild;
+  const byMomo = new Map();
+  try {
+    for (const r of await bot.sheets.role.getAllValues()) if (S(at(r, 2))) byMomo.set(S(at(r, 2)), r);
+  } catch (e) {
+    console.error('[Momo] LỖI đọc GCPD HOME:', e.message);
+  }
+  const byCs = csToMemberMap(guild);
+  return (momo) => {
+    const row = byMomo.get(S(momo));
+    if (!row || !guild) return null;
+    const cs = S(at(row, 1));
+    if (cs) return byCs.get(cs) ?? null;
+    const name = S(at(row, 3)).toLowerCase();
+    if (!name) return null;
+    return guild.members.cache.find((m) => /hv/i.test(m.displayName) && m.displayName.toLowerCase().includes(name)) ?? null;
+  };
+}
+
 export async function sendTemp(channel, content, ms) {
   const m = await channel.send(content);
   setTimeout(() => m.delete().catch(() => {}), ms);

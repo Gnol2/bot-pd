@@ -45,6 +45,9 @@ export const ROOMS = {
   CHAT_CHUNG: '1373959467950932068', // Dispatch có "all unit" -> tag tất cả PD đang onduty vào đây (module all_unit)
   ACTIVE_BOT: '1581539709954424983', // Log "Chỉnh số PD ảo" (ID, Tên, PD thật, PD ảo, Tổng PD on duty) -> lưu sheet + báo chat chung (module pd_ao)
   THEO_DOI: '1576104663898521793', // Theo dõi đặc biệt: momo trong danh sách nhận dispatch hàng trắng máy bay/trực thăng -> tag các PD được giao theo dõi (module theodoi)
+  BAO_CAO_GIAY_TO: '1582641567657631919', // Giấy tờ mới có / chưa có hóa đơn (module baocao_giayto)
+  BAO_CAO_DO_BAN: '1582641868699869365', // Nhắc PD quên báo cáo thu đồ bẩn (module baocao_doban)
+  LOG_DO_BAN: '1430269542977765578', // Log "Thu Giữ Đồ Bất Hợp Pháp" (Cảnh sát ID, Đối tượng ID, Đồ thu giữ)
 
   // Cảnh báo vi phạm gửi chung vào VI_PHAM, mỗi loại 1 màu (xem src/violation.js):
   // momo lạ OnDuty, người ngoài dùng còng, còng khi OFF DUTY, sửa MDT trái phép.
@@ -78,6 +81,14 @@ export const PD_AO = {
   ROLE: 'GCPD', // Role được tag trong thông báo
 };
 
+// ==========================================
+// BÁO CÁO GIẤY TỜ / THU ĐỒ BẨN (module baocao_giayto, baocao_doban): số phút cho phép lệch, tính cả trước lẫn sau
+// ==========================================
+export const BAO_CAO = {
+  HOA_DON_MIN: 10, // Giấy tờ mới phải có hóa đơn trong ±N phút
+  DO_BAN_MIN: 15, // Tội phạm mới thêm vào MDT phải có log thu đồ bẩn trong ±N phút
+};
+
 export const FIREBASE_URL =
   'https://dispatch-gcpd-default-rtdb.asia-southeast1.firebasedatabase.app/new_dispatch.json';
 
@@ -105,6 +116,8 @@ export const COGS = [
   'dispatch_gcpd',
   'theodoi', // Báo khi momo bị theo dõi nhận dispatch hàng trắng máy bay/trực thăng
   'pd_ao', // Log "Chỉnh số PD ảo" -> sheet PD-Ao; tổng PD on duty >= PD_AO.THRESHOLD -> tag GCPD ở chat chung
+  'baocao_giayto', // Giấy tờ mới -> kiểm tra hóa đơn ±10 phút, báo vào BAO_CAO_GIAY_TO
+  'baocao_doban', // MDT thêm tội phạm -> kiểm tra log thu đồ bẩn ±15 phút, thiếu thì tag PD ở BAO_CAO_DO_BAN
   'all_unit', // Dispatch "all unit" -> tag tất cả PD onduty ở kênh chat chung
   'todo', // To-do list có Priority ở kênh Nhắc việc
   'log_nhansu',
