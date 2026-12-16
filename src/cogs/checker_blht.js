@@ -63,7 +63,8 @@ export default class CheckerBLHT extends Cog {
         const row = rowsToCheck[i];
         const actualRow = startIdx + i + 1;
         const tenVuAn = row.length > 2 ? S(row[2]).toUpperCase() : '';
-        if (!tenVuAn.includes('BLHT')) continue;
+        // Tên cũ "BLHT", tên mới "Vụ N175 - Buôn lậu hàng trắng" (giống điều kiện trong công thức tab KPI-...)
+        if (!/BLHT|BUÔN LẬU HÀNG TRẮNG/.test(tenVuAn.normalize('NFC'))) continue;
 
         const daCheck = row.length > 14 ? S(row[14]) : '';
         if (SKIP_STATES.includes(daCheck)) continue;
