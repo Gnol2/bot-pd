@@ -74,7 +74,7 @@ export const UNG_TUYEN = {
 // ==========================================
 export const PD_AO = {
   TAB: 'PD-Ao', // Tab lưu log trong file GCPD DATA (SHEET_IDS.MAIN), tự tạo nếu chưa có
-  THRESHOLD: 5, // Tổng PD on duty NHIỀU HƠN số này -> báo vào CHAT_CHUNG
+  THRESHOLD: 5, // Tổng PD on duty TỪ số này trở lên (>=) -> báo vào CHAT_CHUNG
   ROLE: 'GCPD', // Role được tag trong thông báo
 };
 
@@ -104,7 +104,7 @@ export const COGS = [
   'sync_gcpd',
   'dispatch_gcpd',
   'theodoi', // Báo khi momo bị theo dõi nhận dispatch hàng trắng máy bay/trực thăng
-  'pd_ao', // Log "Chỉnh số PD ảo" -> sheet PD-Ao; tổng PD on duty > PD_AO.THRESHOLD -> tag GCPD ở chat chung
+  'pd_ao', // Log "Chỉnh số PD ảo" -> sheet PD-Ao; tổng PD on duty >= PD_AO.THRESHOLD -> tag GCPD ở chat chung
   'all_unit', // Dispatch "all unit" -> tag tất cả PD onduty ở kênh chat chung
   'todo', // To-do list có Priority ở kênh Nhắc việc
   'log_nhansu',

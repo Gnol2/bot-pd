@@ -7,8 +7,8 @@ import { S, fmt, toVN, roleByName } from '../utils.js';
 // Kênh ROOMS.ACTIVE_BOT có embed "Chỉnh số PD ảo":
 //   ID: 8 | Tên: ... | PD thật: 0 | PD ảo: 3 | Tổng PD on duty: 3
 // -> ghi 1 hàng vào tab PD_AO.TAB (file GCPD DATA): Thời gian | ID | Tên | PD thật | PD ảo | Tổng PD on duty
-// -> khi Tổng PD on duty vượt lên TRÊN PD_AO.THRESHOLD (lần trước <= ngưỡng, lần này > ngưỡng)
-//    thì tag role PD_AO.ROLE ở ROOMS.CHAT_CHUNG. Còn ở trên ngưỡng thì không báo lặp lại.
+// -> khi Tổng PD on duty ĐẠT PD_AO.THRESHOLD (lần trước < ngưỡng, lần này >= ngưỡng)
+//    thì tag role PD_AO.ROLE ở ROOMS.CHAT_CHUNG. Còn từ ngưỡng trở lên thì không báo lặp lại.
 // ==========================================
 const HEADER = ['Thời gian', 'ID', 'Tên', 'PD thật', 'PD ảo', 'Tổng PD on duty'];
 
@@ -69,7 +69,7 @@ export default class PdAo extends Cog {
         console.error('[PdAo] LỖI ghi sheet:', e.message);
       }
 
-      if (tong > PD_AO.THRESHOLD && (prevTotal === null || prevTotal <= PD_AO.THRESHOLD)) {
+      if (tong >= PD_AO.THRESHOLD && (prevTotal === null || prevTotal < PD_AO.THRESHOLD)) {
         await this.notify(tong, that, ao);
       }
     }
@@ -89,7 +89,7 @@ export default class PdAo extends Cog {
           `Đã đủ số lượng PD tối thiểu để các sĩ quan tiến hành truy đuổi.`,
         allowedMentions: { roles: role ? [role.id] : [] },
       });
-      console.log(`[PdAo] Tổng PD on duty ${tong} > ${PD_AO.THRESHOLD} -> đã báo chat chung`);
+      console.log(`[PdAo] Tổng PD on duty ${tong} >= ${PD_AO.THRESHOLD} -> đã báo chat chung`);
     } catch (e) {
       console.error(`[PdAo] LỖI gửi thông báo vào kênh ${ROOMS.CHAT_CHUNG}: ${e.message}`);
     }
