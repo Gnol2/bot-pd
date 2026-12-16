@@ -74,8 +74,7 @@ export default class BaoCaoDoBan extends WindowCheck {
         'Tác giả': item.tacGia || 'Không rõ',
         'PD trong MDT': people.map((p) => (p.member ? `${p.member} (ID: ${p.id})` : `ID: ${p.id}`)).join(', '),
         'Tội phạm': missing.map((s) => `${s.name} (ID: ${s.id})`).join(', '),
-        'Ghi chú': `Quên báo cáo thu đồ bẩn (không có log trong ${BAO_CAO.DO_BAN_MIN} phút)`,
-        Log: `[Xem MDT](${item.url})`,
+        'Ghi chú': `Quên báo cáo thu đồ bẩn (quá ${BAO_CAO.DO_BAN_MIN} phút)`,
       },
       { time: toVN(item.t), pings: uniq(people.filter((p) => p.member).map((p) => p.member.toString())) },
     );

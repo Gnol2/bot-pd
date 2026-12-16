@@ -62,7 +62,6 @@ export default class BaoCaoGiayTo extends WindowCheck {
       'Giấy tờ': item.loai,
       'Hóa đơn': bill ? `${bill.title} - $${money(bill.amount)}` : 'Không có',
       'Ghi chú': bill ? '' : `Người lập giấy tờ chưa ghi hóa đơn (quá ${BAO_CAO.HOA_DON_MIN} phút)`,
-      Log: `[Xem giấy tờ](${item.url})`,
     };
     const sent = await sendViolation(this.bot, bill ? 'GIAY_TO_HOP_LE' : 'GIAY_TO_THIEU_HD', lines, {
       time: toVN(item.t),
