@@ -43,6 +43,7 @@ export const ROOMS = {
   AI: '1572130947216838756', // Kênh trợ lý luật: /ai hoặc @tag bot (module ai)
   NHAC_VIEC: '1576770907484197056', // To-do list có Priority: bảng nút bấm + xem danh sách (module todo, /todopanel để đặt bảng)
   CHAT_CHUNG: '1373959467950932068', // Dispatch có "all unit" -> tag tất cả PD đang onduty vào đây (module all_unit)
+  ACTIVE_BOT: '1581539709954424983', // Log "Chỉnh số PD ảo" (ID, Tên, PD thật, PD ảo, Tổng PD on duty) -> lưu sheet + báo chat chung (module pd_ao)
   THEO_DOI: '1576104663898521793', // Theo dõi đặc biệt: momo trong danh sách nhận dispatch hàng trắng máy bay/trực thăng -> tag các PD được giao theo dõi (module theodoi)
 
   // Cảnh báo vi phạm gửi chung vào VI_PHAM, mỗi loại 1 màu (xem src/violation.js):
@@ -66,6 +67,15 @@ export const UNG_TUYEN = {
   TEACH_TAB: 'Nhan-Day', // Tab lưu nhận dạy trong file tuyển dụng (SHEET_IDS.PHONGVAN), tự tạo nếu chưa có
   CSV_RANKS: ['CSV'], // /bangiao <momo> chỉ chạy khi momo có chức vụ này (cột E GCPD HOME)
   REMIND_MIN: 30, // Nhắc Sở trong kênh BANGIAO mỗi N phút nếu chưa ai /nhanbangiao
+};
+
+// ==========================================
+// PD ẢO (module pd_ao): log "Chỉnh số PD ảo" ở kênh ROOMS.ACTIVE_BOT
+// ==========================================
+export const PD_AO = {
+  TAB: 'PD-Ao', // Tab lưu log trong file GCPD DATA (SHEET_IDS.MAIN), tự tạo nếu chưa có
+  THRESHOLD: 5, // Tổng PD on duty NHIỀU HƠN số này -> báo vào CHAT_CHUNG
+  ROLE: 'GCPD', // Role được tag trong thông báo
 };
 
 export const FIREBASE_URL =
@@ -94,6 +104,7 @@ export const COGS = [
   'sync_gcpd',
   'dispatch_gcpd',
   'theodoi', // Báo khi momo bị theo dõi nhận dispatch hàng trắng máy bay/trực thăng
+  'pd_ao', // Log "Chỉnh số PD ảo" -> sheet PD-Ao; tổng PD on duty > PD_AO.THRESHOLD -> tag GCPD ở chat chung
   'all_unit', // Dispatch "all unit" -> tag tất cả PD onduty ở kênh chat chung
   'todo', // To-do list có Priority ở kênh Nhắc việc
   'log_nhansu',
