@@ -2,17 +2,25 @@ import { EmbedBuilder } from 'discord.js';
 import { Cog } from '../core/Cog.js';
 import { ROOMS, SHEET_IDS } from '../config.js';
 import {
-  S, at, toInt, cleanMoney, isDigits, money, fmtG, nowVN, addMs, DAY_MS, parseDMY, parseYMDHMS, weekSheetName, currentWeekStartVN, isBotAdmin, callsignOf, layMemberTheoCallsign, COLORS, NO_PERM,
+  S, at, toInt, cleanMoney, isDigits, money, fmtG, nowVN, addMs, DAY_MS, parseDMY, parseYMDHMS, weekSheetName, currentWeekStartVN, isBotAdmin, callsignOf, layMemberTheoCallsign, csToMemberMap, COLORS, NO_PERM,
 } from '../utils.js';
 
 const MEDALS = ['🥇', '🥈', '🥉', '**#4**', '**#5**', '**#6**', '**#7**', '**#8**', '**#9**', '**#10**'];
 const EXEMPT_ROLES = ['Hội Đồng Ủy Ban', 'Giảng Viên', 'Tòa Thị Chính', 'Uỷ Viên Chính Phủ', 'FTO'];
+const THIEUKPI_SKIP_CS = ['464', '777']; // Callsign không xét trong /thieukpi
 
 // Nhận diện form tab tuần theo số cột tiêu đề:
 //  v1 = 12 cột (form rất cũ), v2 = 25 cột, v3 = 32 cột (form hiện tại: Chức vụ, Lập/Tham gia MDT, Thưởng OT, FTO, Đền bù bay...)
 const kpiFormat = (header) => (!header ? 'v1' : header.length >= 30 ? 'v3' : header.length >= 15 ? 'v2' : 'v1');
 const KPI_COL = { v1: 6, v2: 12, v3: 5 }; // cột tổng vụ án / KPI tuần
 const TONG_COL = { v1: 11, v2: 24, v3: 31 }; // cột tổng thưởng
+const GIO_COL = { v1: 4, v2: 10, v3: 13 }; // cột tổng giờ trực tuần
+
+// Chỉ tiêu tuần: 14 giờ + 10 vụ (D.P.U.N 20 vụ), sĩ quan nữ được giảm 50%
+function weeklyTarget(isNu, isDpun) {
+  const vu = isDpun ? 20 : 10;
+  return { gio: isNu ? 14 * 0.5 : 14, vu: isNu ? Math.trunc(vu * 0.5) : vu, ngay: isNu ? 5 * 0.5 : 5 };
+}
 
 function moneyNum(row, idx) {
   const clean = [...String(row[idx] ?? '')].filter((c) => /[0-9-]/.test(c)).join('');
@@ -54,6 +62,7 @@ export default class KPI extends Cog {
       top: (ctx, s) => this.top(ctx, s),
       kpi: (ctx, a, b) => this.kpi(ctx, a, b),
       lamviec: (ctx) => this.lamviec(ctx),
+      thieukpi: (ctx) => this.thieukpi(ctx),
     };
     // 23:59 giờ VN = 16:59 UTC: gửi bảng xếp hạng tuần vào TOP_113 (cùng giờ bảng top 113)
     this.dailyAtUTC('auto_top_kpi', 16, 59, () => this.autoTop());
@@ -352,11 +361,7 @@ export default class KPI extends Cog {
         }
 
         // Ưu ái 50% chỉ tiêu cho Sĩ quan nữ
-        const vuBase = roles.includes('D.P.U.N') ? 20 : 10;
-        const isNu = gioiTinhRaw === 'NỮ';
-        const targetVu = isNu ? Math.trunc(vuBase * 0.5) : vuBase;
-        const targetGio = isNu ? 14 * 0.5 : 14;
-        const targetNgay = isNu ? 5 * 0.5 : 5;
+        const { vu: targetVu, gio: targetGio, ngay: targetNgay } = weeklyTarget(gioiTinhRaw === 'NỮ', roles.includes('D.P.U.N'));
 
         let desc = `👮 Sĩ quan: **${targetDisplay}**\n`;
         if (form === 'v3' && S(at(row, 3))) desc += `🎖️ Chức vụ: **${S(at(row, 3))}**\n`;
@@ -414,6 +419,88 @@ export default class KPI extends Cog {
       else await ctx.reply(`📭 Không tìm thấy momo **${searchValue}** trong tuần **${w.sheetName}**.`);
     } catch (e) {
       await ctx.reply(`❌ Lỗi: ${e.message}`);
+    }
+  }
+
+  // ==========================================
+  // /thieukpi - danh sách Sĩ quan không đủ giờ trực hoặc không đủ KPI vụ án ở 1 trong 2 tuần trước tuần hiện tại
+  // Lọc người giống /lamviec: có role GCPD hoặc D.P.U.N, không thuộc EXEMPT_ROLES. Không tag ai.
+  // ==========================================
+  async thieukpi(ctx) {
+    if (ctx.channel.id !== ROOMS.KPI) return;
+    if (!isBotAdmin(ctx.author)) return ctx.send(NO_PERM);
+
+    const curStart = currentWeekStartVN();
+    const weeks = [14, 7].map((d) => weekSheetName(addMs(curStart, -d * DAY_MS)));
+    const csMap = csToMemberMap(ctx.guild);
+    const people = new Map(); // momo -> { cs, name, stats: [tuần 1, tuần 2] } (null = không có trong tab tuần đó)
+
+    for (const [wi, sheetName] of weeks.entries()) {
+      let data;
+      try {
+        data = await this.fetchKpiData(sheetName);
+      } catch (e) {
+        return ctx.send(`❌ Không đọc được tab tuần **${sheetName}**: ${e.message}`);
+      }
+      const form = kpiFormat(data[0]);
+      for (const row of data.slice(1)) {
+        const cs = S(at(row, 0));
+        const momo = S(at(row, 1));
+        if (!cs || !isDigits(momo) || THIEUKPI_SKIP_CS.includes(cs)) continue;
+        const member = csMap.get(cs);
+        if (!member) continue; // Không còn trong Discord
+        const roles = member.roles.cache.map((x) => x.name);
+        if (!roles.includes('D.P.U.N') && !roles.includes('GCPD')) continue;
+        if (EXEMPT_ROLES.some((x) => roles.includes(x))) continue;
+
+        const isDpun = roles.includes('D.P.U.N') || (form === 'v3' && S(at(row, 3)).toUpperCase().includes('DPUN'));
+        const target = weeklyTarget(S(at(row, 4)).toUpperCase() === 'NỮ', isDpun);
+        const gio = Number(S(at(row, GIO_COL[form])).replace(',', '.')) || 0;
+        const vu = toInt(at(row, KPI_COL[form]));
+
+        if (!people.has(momo)) people.set(momo, { cs, name: S(at(row, 2)), stats: [null, null] });
+        people.get(momo).stats[wi] = { gio, vu, target, ok: gio >= target.gio && vu >= target.vu };
+      }
+    }
+
+    const fmtWeek = (st) => {
+      if (!st) return '*không có trong tab*';
+      if (st.ok) return '✅';
+      // Sheet ghi giờ dạng giờ,phút: "5,38" = 5 giờ 38 phút
+      const [h, mm = ''] = String(st.gio).split('.');
+      const g = `${h}h${mm ? mm.padEnd(2, '0') : ''}/${fmtG(st.target.gio)}h`;
+      const v = `${st.vu}/${st.target.vu} vụ`;
+      return `⏱️ ${st.gio < st.target.gio ? `**${g}**` : g} · 📋 ${st.vu < st.target.vu ? `**${v}**` : v}`;
+    };
+    const failed = [...people.values()]
+      .map((p) => ({ ...p, fails: p.stats.filter((st) => st && !st.ok).length }))
+      .filter((p) => p.fails > 0)
+      .sort((a, b) => b.fails - a.fails || (parseInt(a.cs, 10) || 0) - (parseInt(b.cs, 10) || 0));
+
+    const both = failed.filter((p) => p.fails === 2).length;
+    const head =
+      `Tuần **${weeks[0]}** và **${weeks[1]}** · chỉ tiêu mỗi tuần: **14 giờ + 10 vụ** ` +
+      '(D.P.U.N 20 vụ, nữ giảm 50%).\n' +
+      (failed.length
+        ? `**${failed.length}** người thiếu, trong đó **${both}** người thiếu cả 2 tuần. Số **in đậm** là phần thiếu.\n\n`
+        : '✅ Không ai thiếu chỉ tiêu.\n');
+    const lines = failed.map(
+      (p) => `${p.fails === 2 ? '🔴' : '🟠'} **${p.cs}** ${p.name}\n  ↳ ${weeks[0]}: ${fmtWeek(p.stats[0])} | ${weeks[1]}: ${fmtWeek(p.stats[1])}`,
+    );
+
+    // Mỗi embed tối đa 4096 ký tự (và 1 tin tối đa 6000) -> tách mỗi tin 1 embed
+    const pages = [head];
+    for (const l of lines) {
+      if (pages.at(-1).length + l.length + 1 > 4000) pages.push('');
+      pages[pages.length - 1] += `${l}\n`;
+    }
+    for (const [i, desc] of pages.entries()) {
+      const embed = new EmbedBuilder()
+        .setTitle(`📉 Thiếu giờ trực / KPI 2 tuần trước${pages.length > 1 ? ` (${i + 1}/${pages.length})` : ''}`)
+        .setColor(failed.length ? COLORS.red : COLORS.green)
+        .setDescription(desc)
+        .setFooter({ text: '🔴 thiếu cả 2 tuần · 🟠 thiếu 1 tuần • MDT Database • GCPD' });
+      await ctx.send({ embeds: [embed] });
     }
   }
 
