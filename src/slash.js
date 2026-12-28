@@ -67,7 +67,7 @@ export const SLASH_META = {
   top: { desc: 'Bảng xếp hạng tuần (KPI hóa đơn, KPI vụ án)', args: '[tuần] — vd: 31/8-6/9' },
   kpi: { desc: 'Xem KPI', args: '[momo] [tuần] — vd: 12345 31/8-6/9' },
   lamviec: { desc: 'Ping Sĩ quan 0 KPI tuần này', args: null },
-  thieukpi: { desc: 'Danh sách thiếu giờ trực / KPI ở 2 tuần trước tuần này', args: null },
+  thieukpi: { desc: 'Danh sách thiếu giờ trực / KPI ở 2 tuần trước tuần này (kênh KPI, bot-command)', args: null },
 
   // ai
   ai: { desc: 'Hỏi trợ lý luật GTA (AI, tra từ Google Sheet luật)', args: '<câu hỏi> — vd: cướp ngân hàng phạt bao nhiêu', required: true },

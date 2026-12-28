@@ -427,7 +427,9 @@ export default class KPI extends Cog {
   // Lọc người giống /lamviec: có role GCPD hoặc D.P.U.N, không thuộc EXEMPT_ROLES. Không tag ai.
   // ==========================================
   async thieukpi(ctx) {
-    if (ctx.channel.id !== ROOMS.KPI) return;
+    if (![ROOMS.KPI, ROOMS.BOT_COMMAND].includes(ctx.channel.id)) {
+      return ctx.send(`⚠️ Lệnh này chỉ dùng trong <#${ROOMS.KPI}> hoặc <#${ROOMS.BOT_COMMAND}>.`);
+    }
     if (!isBotAdmin(ctx.author)) return ctx.send(NO_PERM);
 
     const curStart = currentWeekStartVN();
