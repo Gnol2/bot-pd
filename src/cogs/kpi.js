@@ -472,7 +472,7 @@ export default class KPI extends Cog {
       const [h, mm = ''] = String(st.gio).split('.');
       const g = `${h}h${mm ? mm.padEnd(2, '0') : ''}/${fmtG(st.target.gio)}h`;
       const v = `${st.vu}/${st.target.vu} vụ`;
-      return `⏱️ ${st.gio < st.target.gio ? `**${g}**` : g} · 📋 ${st.vu < st.target.vu ? `**${v}**` : v}`;
+      return `${st.gio < st.target.gio ? `**${g}**` : g} · ${st.vu < st.target.vu ? `**${v}**` : v}`;
     };
     const failed = [...people.values()]
       .map((p) => ({ ...p, fails: p.stats.filter((st) => st && !st.ok).length }))
@@ -484,19 +484,23 @@ export default class KPI extends Cog {
       `Tuần **${weeks[0]}** và **${weeks[1]}** · chỉ tiêu mỗi tuần: **14 giờ + 10 vụ** ` +
       '(D.P.U.N 20 vụ, nữ giảm 50%).\n' +
       (failed.length
-        ? `**${failed.length}** người thiếu, trong đó **${both}** người thiếu cả 2 tuần. Số **in đậm** là phần thiếu.\n\n`
+        ? `**${failed.length}** người thiếu, trong đó **${both}** người thiếu cả 2 tuần. Mỗi tuần ghi: giờ trực · số vụ, phần **in đậm** là phần thiếu.\n\n`
         : '✅ Không ai thiếu chỉ tiêu.\n');
     const lines = failed.map(
       (p) => `${p.fails === 2 ? '🔴' : '🟠'} **${p.cs}** ${p.name}\n  ↳ ${weeks[0]}: ${fmtWeek(p.stats[0])} | ${weeks[1]}: ${fmtWeek(p.stats[1])}`,
     );
 
-    // Mỗi embed tối đa 4096 ký tự (và 1 tin tối đa 6000) -> tách mỗi tin 1 embed
-    const pages = [head];
+    // API nhận embed tới 4096 ký tự, nhưng ứng dụng Discord chỉ hiển thị một phần embed dài
+    // (tin 33 người chỉ hiện 20) -> mỗi trang tối đa 15 người / 2000 ký tự, mỗi tin 1 embed
+    const PER_PAGE = 15;
+    const pages = [{ text: head, n: 0 }];
     for (const l of lines) {
-      if (pages.at(-1).length + l.length + 1 > 4000) pages.push('');
-      pages[pages.length - 1] += `${l}\n`;
+      const p = pages.at(-1);
+      if (p.n >= PER_PAGE || p.text.length + l.length + 1 > 2000) pages.push({ text: '', n: 0 });
+      pages.at(-1).text += `${l}\n`;
+      pages.at(-1).n++;
     }
-    for (const [i, desc] of pages.entries()) {
+    for (const [i, { text: desc }] of pages.entries()) {
       const embed = new EmbedBuilder()
         .setTitle(`📉 Thiếu giờ trực / KPI 2 tuần trước${pages.length > 1 ? ` (${i + 1}/${pages.length})` : ''}`)
         .setColor(failed.length ? COLORS.red : COLORS.green)
