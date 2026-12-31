@@ -424,7 +424,8 @@ export default class KPI extends Cog {
 
   // ==========================================
   // /thieukpi - danh sách Sĩ quan không đủ giờ trực hoặc không đủ KPI vụ án ở 1 trong 2 tuần trước tuần hiện tại
-  // Lọc người giống /lamviec: có role GCPD hoặc D.P.U.N, không thuộc EXEMPT_ROLES. Không tag ai.
+  // Xét mọi người có trong tab tuần, chỉ bỏ qua người có role EXEMPT_ROLES và callsign trong THIEUKPI_SKIP_CS.
+  // Không tìm thấy trên Discord / không có role GCPD, D.P.U.N vẫn liệt kê, kèm ghi chú. Không tag ai.
   // ==========================================
   async thieukpi(ctx) {
     if (![ROOMS.KPI, ROOMS.BOT_COMMAND].includes(ctx.channel.id)) {
@@ -450,18 +451,20 @@ export default class KPI extends Cog {
         const momo = S(at(row, 1));
         if (!cs || !isDigits(momo) || THIEUKPI_SKIP_CS.includes(cs)) continue;
         const member = csMap.get(cs);
-        if (!member) continue; // Không còn trong Discord
-        const roles = member.roles.cache.map((x) => x.name);
-        if (!roles.includes('D.P.U.N') && !roles.includes('GCPD')) continue;
+        const roles = member ? member.roles.cache.map((x) => x.name) : [];
         if (EXEMPT_ROLES.some((x) => roles.includes(x))) continue;
+        const note = !member ? 'không thấy trên Discord' : !roles.includes('D.P.U.N') && !roles.includes('GCPD') ? 'không có role GCPD/D.P.U.N' : '';
 
         const isDpun = roles.includes('D.P.U.N') || (form === 'v3' && S(at(row, 3)).toUpperCase().includes('DPUN'));
         const target = weeklyTarget(S(at(row, 4)).toUpperCase() === 'NỮ', isDpun);
         const gio = Number(S(at(row, GIO_COL[form])).replace(',', '.')) || 0;
         const vu = toInt(at(row, KPI_COL[form]));
 
-        if (!people.has(momo)) people.set(momo, { cs, name: S(at(row, 2)), stats: [null, null] });
-        people.get(momo).stats[wi] = { gio, vu, target, ok: gio >= target.gio && vu >= target.vu };
+        if (!people.has(momo)) people.set(momo, { cs, name: S(at(row, 2)), note, stats: [null, null] });
+        const p = people.get(momo);
+        p.cs = cs; // Lấy callsign / ghi chú theo tuần gần nhất
+        p.note = note;
+        p.stats[wi] = { gio, vu, target, ok: gio >= target.gio && vu >= target.vu };
       }
     }
 
@@ -487,7 +490,7 @@ export default class KPI extends Cog {
         ? `**${failed.length}** người thiếu, trong đó **${both}** người thiếu cả 2 tuần. Mỗi tuần ghi: giờ trực · số vụ, phần **in đậm** là phần thiếu.\n\n`
         : '✅ Không ai thiếu chỉ tiêu.\n');
     const lines = failed.map(
-      (p) => `${p.fails === 2 ? '🔴' : '🟠'} **${p.cs}** ${p.name}\n  ↳ ${weeks[0]}: ${fmtWeek(p.stats[0])} | ${weeks[1]}: ${fmtWeek(p.stats[1])}`,
+      (p) => `${p.fails === 2 ? '🔴' : '🟠'} **${p.cs}** ${p.name}${p.note ? ` *(${p.note})*` : ''}\n  ↳ ${weeks[0]}: ${fmtWeek(p.stats[0])} | ${weeks[1]}: ${fmtWeek(p.stats[1])}`,
     );
 
     // API nhận embed tới 4096 ký tự, nhưng ứng dụng Discord chỉ hiển thị một phần embed dài
